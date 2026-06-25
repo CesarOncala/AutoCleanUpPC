@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Extensions.Hosting;
 
@@ -10,11 +8,13 @@ public class CleanUpWorker : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Executa a primeira limpeza ao iniciar o serviço
         ExecuteDeepCleanUp();
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
+            // Alterado para rodar a cada 24 horas (evita estresse no SSD e lentidão constante)
+            await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
 
             if (!stoppingToken.IsCancellationRequested)
             {
@@ -108,7 +108,7 @@ public class CleanUpWorker : BackgroundService
         };
         CleanDirectoriesWithMetrics(tempDirectories, ref totalBytesDeleted, ref totalFilesDeleted, ref totalFilesLocked);
 
-        // Cache de Internet Expandido (Chrome múltiplos perfis, Edge)
+        // Cache de Internet (Apenas arquivos temporários comuns)
         List<string> internetDirectories = new List<string> { @"C:\Windows\INetCache" };
         string chromeUserPath = Path.Combine(appDataLocal, "Google", "Chrome", "User Data");
         string edgeUserPath = Path.Combine(appDataLocal, "Microsoft", "Edge", "User Data");
@@ -116,16 +116,24 @@ public class CleanUpWorker : BackgroundService
         AppendBrowserCachePaths(chromeUserPath, internetDirectories);
         AppendBrowserCachePaths(edgeUserPath, internetDirectories);
 
-        CleanDirectoriesWithMetrics(internetDirectories.ToArray(), ref totalBytesDeleted, ref totalFilesDeleted, ref totalFilesLocked);
+        // Só limpa o cache dos navegadores se eles NÃO estiverem abertos (evita travar abas ativas e corromper imagens)
+        bool isBrowserRunning = Process.GetProcessesByName("chrome").Length > 0 || Process.GetProcessesByName("msedge").Length > 0;
+        
+        if (!isBrowserRunning)
+        {
+            CleanDirectoriesWithMetrics(internetDirectories.ToArray(), ref totalBytesDeleted, ref totalFilesDeleted, ref totalFilesLocked);
+            report.AppendLine("[NAVEGADORES] Cache limpo com sucesso.");
+        }
+        else
+        {
+            report.AppendLine("[NAVEGADORES] Ignorado: Chrome ou Edge estão abertos. Cache mantido para evitar lentidão.");
+        }
 
         // --- [CATEGORIA: HARDWARE & APPLICATIONS] ---
 
-        // Cache de Drivers Gráficos
+        // Cache de Drivers Gráficos (Removido DXCache e GLCache para não quebrar jogos/renderização de hardware)
         string[] hardwareTempDirs = new[]
         {
-            Path.Combine(appDataLocal, "D3DSCache"),
-            Path.Combine(appDataLocal, "NVIDIA\\DXCache"),
-            Path.Combine(appDataLocal, "NVIDIA\\GLCache"),
             @"C:\ProgramData\NVIDIA Corporation\Downloader",
             @"C:\AMD"
         };
@@ -179,12 +187,10 @@ public class CleanUpWorker : BackgroundService
             foreach (var dir in Directory.GetDirectories(basePath))
             {
                 string cachePath = Path.Combine(dir, "Cache");
-                string codeCachePath = Path.Combine(dir, "Code Cache");
-                string gpuCachePath = Path.Combine(dir, "GPUCache");
-
+                
+                // Removidos os subdiretórios de 'Code Cache' e 'GPUCache'.
+                // Mantê-los evita lentidão na renderização de hardware de imagens e scripts.
                 if (Directory.Exists(cachePath)) listToAppend.Add(cachePath);
-                if (Directory.Exists(codeCachePath)) listToAppend.Add(codeCachePath);
-                if (Directory.Exists(gpuCachePath)) listToAppend.Add(gpuCachePath);
             }
         }
         catch { }
