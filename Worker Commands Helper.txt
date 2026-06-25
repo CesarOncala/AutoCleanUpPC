@@ -1,0 +1,14 @@
+// Para executar a instalação ou desinstalar primeiro abra o cmd em modo administrador, só ir na barra de pesquisa do computador, pesquisar cmd ou prompt de comando, clicar com o botão direito e abrir como administrador
+
+// Instalação
+
+sc create "AutoCleanUpPCService" binPath= "\"C:\Oncala Services\AutoCleanUpPC\AutoCleanUpPC.exe\"" start= auto displayname= "Auto CleanUp PC Service"
+
+sc start "AutoCleanUpPCService"
+
+
+
+/// Desinstalar
+
+sc stop "AutoCleanUpPCService"
+sc delete "AutoCleanUpPCService"
