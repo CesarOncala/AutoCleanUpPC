@@ -43,9 +43,9 @@ public sealed class CleanupRunner(
             else
             {
                 logger.LogInformation(
-                    "{Target}: {Status}, {Files} file(s), {Size}, {Locked} locked {Detail}",
+                    "{Target}: {Status}, {Files} file(s), {Size}, {Locked} locked{Detail}",
                     result.Name, result.Status, result.Stats.FilesDeleted, ByteSize.Format(result.Stats.BytesFreed),
-                    result.Stats.FilesLocked, result.Detail);
+                    result.Stats.FilesLocked, result.Detail is null ? string.Empty : $" ({result.Detail})");
             }
         }
 

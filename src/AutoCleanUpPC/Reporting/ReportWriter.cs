@@ -105,9 +105,9 @@ public sealed class ReportWriter(
 
         report.AppendLine();
         report.AppendLine("--------------------------------------------------");
-        report.AppendLine(culture, $" Files {(result.DryRun ? "that would be deleted" : "deleted")}: {total.FilesDeleted}");
-        report.AppendLine(culture, $" Files locked or in use  : {total.FilesLocked}");
-        report.AppendLine(culture, $" Space {(result.DryRun ? "that would be freed" : "freed")}: {ByteSize.Format(total.BytesFreed)} ({total.BytesFreed:N0} bytes)");
+        report.AppendLine(culture, $" {(result.DryRun ? "Files that would be deleted" : "Files deleted"),-28}: {total.FilesDeleted}");
+        report.AppendLine(culture, $" {"Files locked or in use",-28}: {total.FilesLocked}");
+        report.AppendLine(culture, $" {(result.DryRun ? "Space that would be freed" : "Space freed"),-28}: {ByteSize.Format(total.BytesFreed)} ({total.BytesFreed:N0} bytes)");
         report.AppendLine("--------------------------------------------------");
 
         return report.ToString();
