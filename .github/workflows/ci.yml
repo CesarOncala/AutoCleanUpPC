@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore AutoCleanUpPC.slnx
+
+      - name: Build (Release)
+        run: dotnet build AutoCleanUpPC.slnx -c Release --no-restore
+
+      # Tests only touch folders they create under %TEMP%; nothing on the runner is cleaned.
+      - name: Test
+        run: dotnet test --solution AutoCleanUpPC.slnx -c Release --no-build
+
+      - name: Publish
+        run: dotnet publish src/AutoCleanUpPC/AutoCleanUpPC.csproj -c Release --no-restore -o publish
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: AutoCleanUpPC-win-x64
+          path: publish/
+          if-no-files-found: error

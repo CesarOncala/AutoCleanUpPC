@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AutoCleanUpPC/AutoCleanUpPC.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AutoCleanUpPC.Tests/AutoCleanUpPC.Tests.csproj" />
+  </Folder>
+</Solution>
