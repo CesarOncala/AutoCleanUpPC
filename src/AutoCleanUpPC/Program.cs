@@ -1,24 +1,23 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using AutoCleanUpPC;
+using AutoCleanUpPC.Configuration;
+using Microsoft.Extensions.Hosting.WindowsServices;
+using Microsoft.Extensions.Options;
 
-
-namespace AutoCleanUpPC;
-
-public class Program
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
-    public static void Main(string[] args)
-    {
-        CreateHostBuilder(args).Build().Run();
-    }
+    Args = args,
+    // Services start in %SystemRoot%\System32; read appsettings.json next to the executable instead.
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+});
 
-    public static IHostBuilder CreateHostBuilder(string[] args) =>
-        Host.CreateDefaultBuilder(args)
-            .UseWindowsService(options =>
-            {
-                options.ServiceName = "Auto CleanUp PC Service";
-            })
-            .ConfigureServices((hostContext, services) =>
-            {
-                services.AddHostedService<CleanUpWorker>();
-            });
-}
+builder.Services.AddWindowsService(options => options.ServiceName = "AutoCleanUpPCService");
+
+builder.Services
+    .AddOptions<CleanupOptions>()
+    .Bind(builder.Configuration.GetSection(CleanupOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<CleanupOptions>, CleanupOptionsValidator>();
+
+builder.Services.AddHostedService<CleanUpWorker>();
+
+builder.Build().Run();
